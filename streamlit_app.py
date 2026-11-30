@@ -1,5 +1,6 @@
-
+import streamlit as st
 from snowflake.snowpark import Session
+from snowflake.snowpark.functions import col
 
 connection_parameters = {
     "account": st.secrets["snowflake"]["account"],
