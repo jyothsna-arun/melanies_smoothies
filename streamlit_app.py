@@ -1,13 +1,10 @@
 
-import streamlit as st
 from snowflake.snowpark import Session
-from snowflake.snowpark.functions import col
 
-# Connect to Snowflake using Streamlit secrets
 connection_parameters = {
     "account": st.secrets["snowflake"]["account"],
     "user": st.secrets["snowflake"]["user"],
-    "password": st.secrets["snowflake"]["password"],
+    "private_key": st.secrets["snowflake"]["private_key"],
     "role": st.secrets["snowflake"]["role"],
     "warehouse": st.secrets["snowflake"]["warehouse"],
     "database": st.secrets["snowflake"]["database"],
@@ -15,7 +12,6 @@ connection_parameters = {
 }
 
 session = Session.builder.configs(connection_parameters).create()
-
 # App title and description
 st.title("🥤 Customize Your Smoothie :cup_with_straw:")
 st.write("Choose the fruits you want in your custom Smoothie!")
