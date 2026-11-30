@@ -2,32 +2,16 @@
 # Import Python packages
 import streamlit as st
 from snowflake.snowpark import Session
-from snowflake.snowpark.functions import col
-from cryptography.hazmat.primitives import serialization
 
 
 # ----------------------------------
 # 1. Connect to Snowflake
 # ----------------------------------
 
-# Read private key from Streamlit Secrets
-private_key = serialization.load_pem_private_key(
-    st.secrets["snowflake"]["private_key"].encode("utf-8"),
-    password=None
-)
-
-# Convert PEM private key into DER format
-private_key_der = private_key.private_bytes(
-    encoding=serialization.Encoding.DER,
-    format=serialization.PrivateFormat.PKCS8,
-    encryption_algorithm=serialization.NoEncryption()
-)
-
-# Snowflake connection parameters
 connection_parameters = {
     "account": st.secrets["snowflake"]["account"],
     "user": st.secrets["snowflake"]["user"],
-    "private_key": private_key_der,
+    "password": st.secrets["snowflake"]["password"],
     "role": st.secrets["snowflake"]["role"],
     "warehouse": st.secrets["snowflake"]["warehouse"],
     "database": st.secrets["snowflake"]["database"],
@@ -65,14 +49,17 @@ st.write(
 # 4. Retrieve Fruit Options
 # ----------------------------------
 
-my_dataframe = session.table(
-    "smoothies.public.fruit_options"
-).select(col("FRUIT_NAME"))
+fruit_rows = session.table(
+    "SMOOTHIES.PUBLIC.FRUIT_OPTIONS"
+).select("FRUIT_NAME").collect()
+
+# Convert Snowpark rows into a Python list
+fruit_options = [row["FRUIT_NAME"] for row in fruit_rows]
 
 # Display available fruits
 ingredients_list = st.multiselect(
     "Choose up to 5 ingredients:",
-    my_dataframe,
+    fruit_options,
     max_selections=5
 )
 
@@ -99,11 +86,14 @@ if ingredients_list:
             # Insert order into Snowflake
             session.sql(
                 """
-                INSERT INTO smoothies.public.orders
-                    (ingredients, name_on_order)
+                INSERT INTO SMOOTHIES.PUBLIC.ORDERS
+                    (INGREDIENTS, NAME_ON_ORDER)
                 VALUES (?, ?)
                 """,
-                params=[ingredients_string.strip(), name_on_order.strip()]
+                params=[
+                    ingredients_string.strip(),
+                    name_on_order.strip()
+                ]
             ).collect()
 
             st.success(
